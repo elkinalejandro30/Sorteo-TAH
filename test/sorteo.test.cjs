@@ -6,11 +6,12 @@ const {webcrypto} = require('node:crypto');
 const {join} = require('node:path');
 
 const app = readFileSync(join(__dirname, '..', 'dist', 'app.js'), 'utf8');
-const oldKey = 'batallon-supremacy-sorteo-alianzas-v1';
-const newKey = 'batallon-supremacy-sorteo-octavos-v1';
+const html = readFileSync(join(__dirname, '..', 'dist', 'index.html'), 'utf8');
+const oldKey = 'batallon-supremacy-sorteo-octavos-v1';
+const newKey = 'batallon-supremacy-sorteo-cuartos-v1';
 
-function startApp() {
-  const values = new Map([[oldKey, JSON.stringify(Array.from({length: 32}, (_, i) => i))]]);
+function startApp(initialValues = [[oldKey, JSON.stringify(Array.from({length: 16}, (_, i) => i))]]) {
+  const values = new Map(initialValues);
   const elements = new Map();
   function element(selector) {
     if (!elements.has(selector)) {
@@ -39,33 +40,48 @@ function startApp() {
   return {context, values, element};
 }
 
-test('octavos empieza vacío aunque el sorteo anterior esté completo', () => {
+test('cuartos empieza vacío aunque el sorteo de octavos esté completo', () => {
   const {values, element} = startApp();
   assert.equal(element('#drawCount').textContent, '00');
   assert.equal(element('#progressBar')['aria-valuenow'], '0');
-  assert.equal((element('#frontA').innerHTML.match(/class="match-card/g) ?? []).length, 4);
-  assert.equal((element('#frontB').innerHTML.match(/class="match-card/g) ?? []).length, 4);
+  assert.equal((element('#frontA').innerHTML.match(/class="match-card/g) ?? []).length, 2);
+  assert.equal((element('#frontB').innerHTML.match(/class="match-card/g) ?? []).length, 2);
   assert.equal(values.has(newKey), false);
 });
 
-test('los 16 ganadores aparecen una vez y completan 8 combates', () => {
+test('los 8 ganadores aparecen una vez y completan 4 combates', () => {
   const {context, values, element} = startApp();
   const expected = [
-    'EuropaVII', 'Los Guerreros Aguila', 'Sturmtruppen', 'The Golden Prophecy',
-    'Mort Imperium', 'AETT Blar', 'Pura Vida 2', 'Guardia Nocturna',
-    'Grupo de Operaciones Maldito II', 'K I N G S 2', 'The Raptors Supremacy',
-    'Sturmtruppen 2', 'Orden Ashura', 'GEM', 'Asylum', 'Pura Vida'
+    'The kings 2', 'Pura Vida', 'Orden Ashura', 'EuropaVII',
+    'GEM', 'Guardia Nocturna', 'Mort Imperium', 'The Golden Prophecy'
   ];
   const names = JSON.parse(vm.runInContext('JSON.stringify(ALLIANCES)', context));
   assert.deepEqual(names, expected);
-  vm.runInContext('for (let i = 0; i < 16; i++) draw()', context);
+  assert.equal((element('#rosterList').innerHTML.match(/<li>/g) ?? []).length, 8);
+  vm.runInContext('for (let i = 0; i < 8; i++) draw()', context);
   const picks = JSON.parse(values.get(newKey));
-  assert.equal(picks.length, 16);
-  assert.equal(new Set(picks).size, 16);
-  assert.equal(element('#drawCount').textContent, '16');
+  assert.equal(picks.length, 8);
+  assert.equal(new Set(picks).size, 8);
+  assert.equal(element('#drawCount').textContent, '08');
   assert.equal(element('#progressPercent').textContent, '100%');
-  assert.equal(element('#progressBar')['aria-valuenow'], '16');
-  assert.equal((element('#frontA').innerHTML.match(/EMPAREJADO/g) ?? []).length, 4);
-  assert.equal((element('#frontB').innerHTML.match(/EMPAREJADO/g) ?? []).length, 4);
+  assert.equal(element('#progressBar')['aria-valuenow'], '8');
+  assert.equal((element('#frontA').innerHTML.match(/EMPAREJADO/g) ?? []).length, 2);
+  assert.equal((element('#frontB').innerHTML.match(/EMPAREJADO/g) ?? []).length, 2);
   assert.equal(element('#drawButton').disabled, true);
+});
+
+test('cuartos recupera su propio avance al recargar', () => {
+  const {element} = startApp([[oldKey, '[0,1]'], [newKey, '[3,6]']]);
+  assert.equal(element('#drawCount').textContent, '02');
+  assert.equal(element('#remainingCount').textContent, '6 alianzas pendientes');
+  assert.match(element('#frontA').innerHTML, /EuropaVII/);
+  assert.match(element('#frontA').innerHTML, /Mort Imperium/);
+});
+
+test('la página muestra solo los datos de cuartos', () => {
+  assert.match(html, /Sorteo de cuartos/);
+  assert.match(html, /aria-valuemax="8"/);
+  assert.match(html, /01—02/);
+  assert.match(html, /03—04/);
+  assert.doesNotMatch(html, /octavos de final|16 alianzas|8 enfrentamientos/i);
 });
