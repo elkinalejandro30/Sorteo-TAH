@@ -1,28 +1,21 @@
-// Winners from TAH 01–16, ordered by their previous match number.
+// Winners from the eight octavos matches, ordered by their previous match number.
 const QUALIFIED = [
-  {tah: '01', gid: '10948268', name: 'EuropaVII'},
-  {tah: '02', gid: '10945257', name: 'Los Guerreros Aguila'},
-  {tah: '03', gid: '10944141', name: 'Sturmtruppen'},
-  {tah: '04', gid: '10946169', name: 'The Golden Prophecy'},
-  {tah: '05', gid: '10942318', name: 'Mort Imperium'},
-  {tah: '06', gid: '10946039', name: 'AETT Blar'},
-  {tah: '07', gid: '10944358', name: 'Pura Vida 2'},
-  {tah: '08', gid: '10940766', name: 'Guardia Nocturna'},
-  {tah: '09', gid: '10945005', name: 'Grupo de Operaciones Maldito II'},
-  {tah: '10', gid: '10945039', name: 'K I N G S 2'},
-  {tah: '11', gid: '10945961', name: 'The Raptors Supremacy'},
-  {tah: '12', gid: '10944912', name: 'Sturmtruppen 2'},
-  {tah: '13', gid: '10944214', name: 'Orden Ashura'},
-  {tah: '14', gid: '10944071', name: 'GEM'},
-  {tah: '15', gid: '10944086', name: 'Asylum'},
-  {tah: '16', gid: '10945872', name: 'Pura Vida'}
+  {tah: '01', name: 'The kings 2'},
+  {tah: '02', name: 'Pura Vida'},
+  {tah: '03', name: 'Orden Ashura'},
+  {tah: '04', name: 'EuropaVII'},
+  {tah: '05', name: 'GEM'},
+  {tah: '06', name: 'Guardia Nocturna'},
+  {tah: '07', name: 'Mort Imperium'},
+  {tah: '08', name: 'The Golden Prophecy'}
 ];
 const ALLIANCES = QUALIFIED.map(({name}) => name);
 const TOTAL_MATCHES = ALLIANCES.length / 2;
 const MATCHES_PER_FRONT = TOTAL_MATCHES / 2;
-// A new key prevents the completed 32-team draw from being read as this round.
-const STORAGE_KEY = 'batallon-supremacy-sorteo-octavos-v1';
+// Keep the octavos draw separate from this round.
+const STORAGE_KEY = 'batallon-supremacy-sorteo-cuartos-v1';
 const $ = (selector) => document.querySelector(selector);
+const escapeHtml = (value) => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 let picks = loadPicks();
 let drawing = false;
 
@@ -53,7 +46,7 @@ function matchMarkup(matchIndex) {
     const isCurrent = drawIndex === picks.length && picks.length < ALLIANCES.length;
     const isNewest = drawIndex === picks.length - 1;
     const classes = ['team-slot', picked === undefined ? 'empty' : 'filled', isCurrent ? 'next-slot' : '', isNewest ? 'newest-slot' : ''].filter(Boolean).join(' ');
-    return `<div class="${classes}" data-draw-index="${drawIndex}"><span class="slot-indicator" aria-hidden="true">${picked === undefined ? String(slotIndex + 1).padStart(2, '0') : '✦'}</span><span class="team-name">${picked === undefined ? 'POR DEFINIR' : ALLIANCES[picked]}</span>${isCurrent ? '<span class="slot-pulse" aria-hidden="true"></span>' : ''}</div>`;
+    return `<div class="${classes}" data-draw-index="${drawIndex}"><span class="slot-indicator" aria-hidden="true">${picked === undefined ? String(slotIndex + 1).padStart(2, '0') : '✦'}</span><span class="team-name">${picked === undefined ? 'POR DEFINIR' : escapeHtml(ALLIANCES[picked])}</span>${isCurrent ? '<span class="slot-pulse" aria-hidden="true"></span>' : ''}</div>`;
   }).join('<div class="versus">VS</div>');
   const complete = picks.length >= matchIndex * 2 + 2;
   const active = picks.length === matchIndex * 2 || picks.length === matchIndex * 2 + 1;
@@ -106,7 +99,7 @@ function draw() {
   }, delay);
 }
 
-$('#rosterList').innerHTML = QUALIFIED.map(({tah, gid, name}) => `<li><span class="roster-source" title="GID ${gid}">TAH ${tah}</span> ${name.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')}</li>`).join('');
+$('#rosterList').innerHTML = QUALIFIED.map(({tah, name}) => `<li><span class="roster-source">TAH ${tah}</span> ${escapeHtml(name)}</li>`).join('');
 $('#drawButton').addEventListener('click', draw);
 $('#floatingDrawButton').addEventListener('click', draw);
 new IntersectionObserver(([entry]) => {
